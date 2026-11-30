@@ -66,7 +66,10 @@ def extract_non_standard_residues(pdb_file, simulation_name, verbose = False):
     for res in complex.top.residues:
         if res.name not in standard_residues:
 
-            ligand = complex.atom_slice(complex.top.select(f"resname {res.name}"))
+            # Quote the residue name: MDTraj parses selection strings as Python, so
+            # CCD codes beginning with a digit (0QA, 2QH, 9PL, ...) either raise a
+            # SyntaxError or, worse, silently select zero atoms.
+            ligand = complex.atom_slice(complex.top.select(f"resname '{res.name}'"))
             if verbose:
                 print(f"Extracted residue {res.name} and saved as ligand.")
             # output_pdb = f'{res.name}_from_{pdb_file.split(".")[0]}.pdb'

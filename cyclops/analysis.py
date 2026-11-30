@@ -157,14 +157,18 @@ class HemeAnalysis:
         else:
             self.atoms['s_main'] = []
 
-        # Robust ligand selection
-        self.atoms['ligand_main'] = topo.select(f'resname {self.ligand_id} and not symbol H')
+        # Robust ligand selection. The residue name MUST be quoted: MDTraj parses
+        # selection strings as Python, so a CCD code beginning with a digit (0QA, 2QH,
+        # 9PL, ...) either raises a SyntaxError or silently matches zero atoms.
+        self.atoms['ligand_main'] = topo.select(
+            f"resname '{self.ligand_id}' and not symbol H")
 
         # --- Reference Atoms ---
         if self.has_reference:
             topo_ref = self.traj_ref.topology
             self.atoms['fe_ref'] = topo_ref.select('element Fe')
-            self.atoms['ligand_ref'] = topo_ref.select(f'resname {self.ref_ligand_id} and not symbol H')
+            self.atoms['ligand_ref'] = topo_ref.select(
+                f"resname '{self.ref_ligand_id}' and not symbol H")
 
         # --- Docked Atoms ---
         if self.has_docked:
@@ -173,15 +177,18 @@ class HemeAnalysis:
             
             selection_string = ""
             if self.docked_ligand_id:
-                selection = topo_dock.select(f'resname {self.docked_ligand_id} and not symbol H')
+                selection_string_try = (
+                    f"resname '{self.docked_ligand_id}' and not symbol H")
+                selection = topo_dock.select(selection_string_try)
                 if len(selection) > 0:
-                    selection_string = f'resname {self.docked_ligand_id} and not symbol H'
+                    selection_string = selection_string_try
             
             if not selection_string:
                 for fallback_id in ['UNL', 'LIG']:
-                    selection = topo_dock.select(f'resname {fallback_id} and not symbol H')
+                    fallback_string = f"resname '{fallback_id}' and not symbol H"
+                    selection = topo_dock.select(fallback_string)
                     if len(selection) > 0:
-                        selection_string = f'resname {fallback_id} and not symbol H'
+                        selection_string = fallback_string
                         break
             
             if not selection_string:
